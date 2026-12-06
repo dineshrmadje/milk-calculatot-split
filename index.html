@@ -625,4 +625,88 @@
         document.getElementById("footCount").textContent = memberCount;
         document.getElementById("footTotalL").textContent = "0.0";
         document.getElementById("footAvgFat").textContent = "0.00%";
-        document.getElementById("footAvgSnf").textCo
+        document.getElementById("footAvgSnf").textContent = "0.00%";
+        return;
+      }
+
+      tbody.innerHTML = currentRows.map((row, idx) => `
+        <tr>
+          <td class="muted">${idx + 1}</td>
+          <td>${row.id}</td>
+          <td>${row.name}</td>
+          <td class="num">${row.liters.toFixed(1)}</td>
+          <td class="num">${row.fat.toFixed(1)}%</td>
+          <td class="num">${row.snf.toFixed(1)}%</td>
+        </tr>
+      `).join("");
+
+      const totL = currentRows.reduce((a, r) => a + r.liters, 0);
+      const wFat = currentRows.reduce((a, r) => a + r.liters * r.fat, 0) / totL;
+      const wSnf = currentRows.reduce((a, r) => a + r.liters * r.snf, 0) / totL;
+
+      document.getElementById("footCount").textContent = currentRows.length;
+      document.getElementById("footTotalL").textContent = totL.toFixed(1);
+      document.getElementById("footAvgFat").textContent = `${wFat.toFixed(2)}%`;
+      document.getElementById("footAvgSnf").textContent = `${wSnf.toFixed(2)}%`;
+    }
+
+    function updateQuickButtons() {
+      document.querySelectorAll(".quick-count-btn").forEach(btn => {
+        const c = Number(btn.dataset.count);
+        btn.classList.toggle("active", c === memberCount);
+      });
+    }
+
+    function updateAll() {
+      const summary = getBatchSummary();
+      const result = generateSplit(summary, memberCount);
+      currentRows = result.rows;
+      showStatus(result.warning, result.warning ? "warn" : "");
+      renderSummaryAndTable(summary);
+    }
+
+    document.getElementById("memberCountInput").addEventListener("input", (e) => {
+      let val = parseInt(e.target.value, 10);
+      if (isNaN(val)) return;
+      val = Math.max(2, Math.min(16, val));
+      memberCount = val;
+      updateQuickButtons();
+      updateAll();
+    });
+
+    document.querySelectorAll(".quick-count-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        memberCount = Number(btn.dataset.count);
+        document.getElementById("memberCountInput").value = memberCount;
+        updateQuickButtons();
+        updateAll();
+      });
+    });
+
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      updateAll();
+    });
+
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+      renderSlots();
+      updateAll();
+    });
+
+    document.getElementById("clearSlotsBtn").addEventListener("click", () => {
+      slots = [
+        { l: "", f: "", s: "" },
+        { l: "", f: "", s: "" },
+        { l: "", f: "", s: "" },
+        { l: "", f: "", s: "" }
+      ];
+      renderSlots();
+      updateAll();
+    });
+
+    renderSlots();
+    updateQuickButtons();
+    updateAll();
+  </script>
+</body>
+</html>
