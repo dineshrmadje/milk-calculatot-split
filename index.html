@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Milk Pool &amp; Member Split Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --emerald-text: #065f46;
+      --sky-bg: #f0f9ff;
+      --sky-border: #bae6fd;
+      --sky-text: #0369a1;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .header p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-secondary {
+      padding: 7px 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: #334155;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: var(--surface-muted); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    @media (min-width: 640px) {
+      .card { padding: 24px; }
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--emerald-bg);
+      color: var(--emerald-text);
+      border: 1px solid var(--emerald-border);
+      white-space: nowrap;
+    }
+    .slots-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slots-head {
+      display: grid;
+      grid-template-columns: 54px repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 0 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+    .slot-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: 54px repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+    }
+    .slot-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 7px 9px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+    }
+    input[type="number"]:focus {
+      outline: 2px solid var(--emerald);
+      outline-offset: -1px;
+      border-color: var(--emerald);
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-card {
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .stat-card.fat {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+    }
+    .stat-card.snf {
+      background: var(--sky-bg);
+      border-color: var(--sky-border);
+    }
+    .stat-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .stat-card.fat .stat-title { color: var(--emerald-text); }
+    .stat-card.snf .stat-title { color: var(--sky-text); }
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-card.fat .stat-value { color: #064e3b; }
+    .stat-card.snf .stat-value { color: #0c4a6e; }
+    .controls-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .member-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .member-count-input {
+      width: 78px !important;
+      font-weight: 700 !important;
+      padding: 8px 10px !important;
+    }
+    .quick-counts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .quick-count-btn {
+      padding: 8px 13px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .quick-count-btn:hover { background: #e2e8f0; }
+    .quick-count-btn.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+    .hint {
+      margin: 0;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .hint strong { color: #334155; font-weight: 600; }
+    .btn-primary-long {
+      width: 100%;
+      padding: 12px 20px;
+      font-size: 0.925rem;
+      font-weight: 600;
+      border-radius: 12px;
+      border: none;
+      background: var(--emerald);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(5, 150, 105, 0.25);
+      transition: background 0.15s;
+    }
+    .btn-primary-long:hover { background: var(--emerald-hover); }
+    .status-msg {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 8px;
+    }
+    .status-msg.hidden { display: none; }
+    .status-msg.warn {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border: 1px solid var(--amber-border);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+    thead th {
+      background: var(--surface-muted);
+      color: #475569;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    tbody tr:hover td { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+    tfoot td {
+      padding: 11px 12px;
+      background: #f8fafc;
+      border-top: 2px solid var(--border-strong);
+      font-weight: 700;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: #94a3b8; font-size: 0.78rem; }
+    .empty-row { text-align: center; color: #94a3b8; padding: 24px 12px !important; }
+    .fat-text { color: var(--emerald-text); }
+    .snf-text { color: var(--sky-text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Milk Pool &amp; Member Split</h1>
+        <p>Works offline &bull; Enter up to 4 milk batches, view averages, and shuffle across members.</p>
+      </div>
+      <div class="btn-row">
+        <button id="loadSampleBtn" type="button" class="btn-secondary">Load Sample</button>
+        <button id="clearSlotsBtn" type="button" class="btn-secondary">Clear Slots</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">1. Batch Entries (4 Slots)</h2>
+        <span id="activeSlotBadge" class="badge">0 active slots</span>
+      </div>
+
+      <div class="slots-grid" id="slotsContainer"></div>
+
+      <div class="summary-grid">
+        <div class="stat-card">
+          <div class="stat-title">Total Liters</div>
+          <div id="sumTotalL" class="stat-value">0.0 L</div>
+        </div>
+        <div class="stat-card fat">
+          <div class="stat-title">Avg Fat (x.xx)</div>
+          <div id="sumAvgFat" class="stat-value">0.00%</div>
+        </div>
+        <div class="stat-card snf">
+          <div class="stat-title">Avg SNF (x.xx)</div>
+          <div id="sumAvgSnf" class="stat-value">0.00%</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="controls-block">
+        <label for="memberCountInput" class="card-title">2. Split Across Members (2–16)</label>
+        <div class="member-inputs">
+          <input id="memberCountInput" type="number" min="2" max="16" value="16" class="member-count-input" />
+          <div class="quick-counts" id="quickCounts">
+            <button type="button" data-count="13" class="quick-count-btn">13</button>
+            <button type="button" data-count="14" class="quick-count-btn">14</button>
+            <button type="button" data-count="15" class="quick-count-btn">15</button>
+            <button type="button" data-count="16" class="quick-count-btn active">16</button>
+          </div>
+        </div>
+        <p class="hint">First N-1 members are shuffled; <strong>1 - Raj Kumar</strong> is always last and above 10.0 L.</p>
+        <button id="shuffleBtn" type="button" class="btn-primary-long">Shuffle &amp; Split</button>
+      </div>
+
+      <div id="statusMsg" class="status-msg hidden"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 44px;">#</th>
+              <th style="width: 56px;">ID</th>
+              <th>Member Name</th>
+              <th class="num">Liters (x.x)</th>
+              <th class="num">Fat (%)</th>
+              <th class="num">SNF (%)</th>
+            </tr>
+          </thead>
+          <tbody id="memberTableBody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3">Total / Weighted Avg (<span id="footCount">16</span> members)</td>
+              <td id="footTotalL" class="num">0.0</td>
+              <td id="footAvgFat" class="num fat-text">0.00%</td>
+              <td id="footAvgSnf" class="num snf-text">0.00%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const OTHER_MEMBERS = [
+      { id: 2, name: "Sukumarbai" },
+      { id: 4, name: "Dinesh" },
+      { id: 5, name: "Dharamraj" },
+      { id: 6, name: "Pandurang" },
+      { id: 7, name: "Ganesh" },
+      { id: 8, name: "Bhagvan" },
+      { id: 9, name: "Sopan" },
+      { id: 12, name: "Mahadev" },
+      { id: 13, name: "Nikita" },
+      { id: 14, name: "Santosh Sing" },
+      { id: 15, name: "Suraj" },
+      { id: 16, name: "Vinod" },
+      { id: 17, name: "Radhika" },
+      { id: 18, name: "Sanjiv" },
+      { id: 19, name: "Baliram" }
+    ];
+    const RAJ_KUMAR = { id: 1, name: "Raj Kumar" };
+
+    const DEFAULT_SLOTS = [
+      { l: "40.6", f: "7.1", s: "9.4" },
+      { l: "39.2", f: "8.2", s: "9.2" },
+      { l: "30.4", f: "7.9", s: "9.3" },
+      { l: "", f: "", s: "" }
+    ];
+
+    let slots = [
+      { l: "", f: "", s: "" },
+      { l: "", f: "", s: "" },
+      { l: "", f: "", s: "" },
+      { l: "", f: "", s: "" }
+    ];
+    let memberCount = 16;
+    let currentRows = [];
+
+    function showStatus(text, type) {
+      const el = document.getElementById("statusMsg");
+      if (!text) {
+        el.className = "status-msg hidden";
+        el.textContent = "";
+        return;
+      }
+      el.className = "status-msg " + (type === "warn" ? "warn" : "");
+      el.textContent = text;
+    }
+
+    function renderSlots() {
+      const container = document.getElementById("slotsContainer");
+      const header = `
+        <div class="slots-head">
+          <div>Slot</div>
+          <div>Liters</div>
+          <div>Fat</div>
+          <div>SNF</div>
+        </div>
+      `;
+      container.innerHTML = header + slots.map((slot, idx) => `
+        <div class="slot-box">
+          <div class="slot-label">Slot ${idx + 1}</div>
+          <input type="number" step="0.1" min="0" placeholder="0.0" aria-label="Slot ${idx + 1} Liters" value="${slot.l}" data-idx="${idx}" data-field="l" class="slot-input" />
+          <input type="number" step="0.1" min="0" max="15" placeholder="0.0" aria-label="Slot ${idx + 1} Fat" value="${slot.f}" data-idx="${idx}" data-field="f" class="slot-input" />
+          <input type="number" step="0.1" min="0" max="15" placeholder="0.0" aria-label="Slot ${idx + 1} SNF" value="${slot.s}" data-idx="${idx}" data-field="s" class="slot-input" />
+        </div>
+      `).join("");
+
+      container.querySelectorAll(".slot-input").forEach(input => {
+        input.addEventListener("input", (e) => {
+          const i = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          slots[i][field] = e.target.value;
+          updateAll();
+        });
+      });
+    }
+
+    function getBatchSummary() {
+      const valid = [];
+      for (const sl of slots) {
+        const l = parseFloat(sl.l);
+        const f = parseFloat(sl.f);
+        const s = parseFloat(sl.s);
+        if (!isNaN(l) && l > 0 && !isNaN(f) && f >= 0 && !isNaN(s) && s >= 0) {
+          valid.push({ l, f, s });
+        }
+      }
+      if (valid.length === 0) {
+        return { count: 0, totalL: 0, avgL: 0, avgFat: 0, avgSnf: 0, sumLF: 0, sumLS: 0 };
+      }
+      const totalL = valid.reduce((acc, b) => acc + b.l, 0);
+      const sumLF = valid.reduce((acc, b) => acc + b.l * b.f, 0);
+      const sumLS = valid.reduce((acc, b) => acc + b.l * b.s, 0);
+      return {
+        count: valid.length,
+        totalL,
+        avgL: totalL / valid.length,
+        avgFat: sumLF / totalL,
+        avgSnf: sumLS / totalL,
+        sumLF,
+        sumLS
+      };
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function solveWeightedValues(litersTenths, targetSum, baseVal, minVal, maxVal) {
+      const n = litersTenths.length;
+      const minTenths = Math.round(minVal * 10);
+      const maxTenths = Math.round(maxVal * 10);
+      const lo = Math.min(minTenths, maxTenths);
+      const hi = Math.max(minTenths, maxTenths);
+      const baseTenths = Math.max(lo, Math.min(hi, Math.round(baseVal * 10)));
+
+      const vals = litersTenths.map(() => {
+        return lo + Math.floor(Math.random() * (hi - lo + 1));
+      });
+
+      const target100 = Math.round(targetSum * 100);
+      const calcErr = () => {
+        let s = 0;
+        for (let i = 0; i < n; i++) s += litersTenths[i] * vals[i];
+        return target100 - s;
+      };
+
+      for (let step = 0; step < 600; step++) {
+        const err = calcErr();
+        if (Math.abs(err) <= 1) break;
+        const dir = err > 0 ? 1 : -1;
+        let bestIdx = -1;
+        let bestAbs = Math.abs(err);
+        for (let i = 0; i < n; i++) {
+          const cand = vals[i] + dir;
+          if (cand < lo || cand > hi) continue;
+          const newErr = Math.abs(err - dir * litersTenths[i]);
+          if (newErr < bestAbs) {
+            bestAbs = newErr;
+            bestIdx = i;
+          }
+        }
+        if (bestIdx !== -1) {
+          vals[bestIdx] += dir;
+        } else {
+          const r = Math.floor(Math.random() * n);
+          const d = Math.random() < 0.5 ? 1 : -1;
+          if (vals[r] + d >= lo && vals[r] + d <= hi) {
+            vals[r] += d;
+          }
+        }
+      }
+      return vals.map(v => v / 10);
+    }
+
+    function generateSplit(summary, count) {
+      if (summary.count === 0 || summary.totalL <= 0) {
+        return { rows: [], warning: "Enter at least one valid batch (Liters, Fat, SNF) above." };
+      }
+
+      const totalTenths = Math.round(summary.totalL * 10);
+      const nOthers = count - 1;
+      const pickedOthers = shuffleArray(OTHER_MEMBERS).slice(0, nOthers);
+      const orderedMembers = [...pickedOthers, RAJ_KUMAR];
+
+      let warning = "";
+      let rajTenths = 0;
+      const minOtherEach = 10;
+
+      if (totalTenths >= 101 + nOthers * minOtherEach) {
+        const maxRaj = Math.min(Math.round(totalTenths * 0.3), totalTenths - nOthers * minOtherEach);
+        const low = 105;
+        const high = Math.max(low, maxRaj);
+        rajTenths = low + Math.floor(Math.random() * (high - low + 1));
+      } else {
+        rajTenths = Math.max(1, Math.round(totalTenths / count));
+        warning = "Total liters are too low to give Raj Kumar > 10.0 L while keeping positive amounts for all members.";
+      }
+
+      const remTenths = totalTenths - rajTenths;
+      const otherTenths = new Array(nOthers).fill(0);
+      if (nOthers > 0) {
+        const weights = Array.from({ length: nOthers }, () => 0.65 + Math.random() * 0.7);
+        const wSum = weights.reduce((a, b) => a + b, 0);
+        let allocated = 0;
+        for (let i = 0; i < nOthers; i++) {
+          const val = Math.max(1, Math.round((weights[i] / wSum) * remTenths));
+          otherTenths[i] = val;
+          allocated += val;
+        }
+        let diff = remTenths - allocated;
+        let guard = 0;
+        while (diff !== 0 && guard < 1000) {
+          const idx = guard % nOthers;
+          if (diff > 0) {
+            otherTenths[idx] += 1;
+            diff -= 1;
+          } else if (otherTenths[idx] > 1) {
+            otherTenths[idx] -= 1;
+            diff += 1;
+          }
+          guard++;
+        }
+      }
+
+      const litersTenths = [...otherTenths, rajTenths];
+      const fatMin = Math.max(5.8, Math.min(9.8, summary.avgFat - 1.5));
+      const fatMax = Math.min(9.8, Math.max(5.8, summary.avgFat + 1.5));
+      const snfMin = Math.max(9.1, Math.min(9.6, summary.avgSnf - 0.5));
+      const snfMax = Math.min(9.6, Math.max(9.1, summary.avgSnf + 0.5));
+      const fats = solveWeightedValues(litersTenths, summary.sumLF, summary.avgFat, fatMin, fatMax);
+      const snfs = solveWeightedValues(litersTenths, summary.sumLS, summary.avgSnf, snfMin, snfMax);
+
+      const rows = orderedMembers.map((m, i) => ({
+        id: m.id,
+        name: m.name,
+        liters: litersTenths[i] / 10,
+        fat: fats[i],
+        snf: snfs[i]
+      }));
+
+      return { rows, warning };
+    }
+
+    function renderSummaryAndTable(summary) {
+      document.getElementById("activeSlotBadge").textContent = `${summary.count} active slot${summary.count === 1 ? "" : "s"}`;
+      document.getElementById("sumTotalL").textContent = `${summary.totalL.toFixed(1)} L`;
+      document.getElementById("sumAvgFat").textContent = `${summary.avgFat.toFixed(2)}%`;
+      document.getElementById("sumAvgSnf").textContent = `${summary.avgSnf.toFixed(2)}%`;
+
+      const tbody = document.getElementById("memberTableBody");
+      if (currentRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-row">No active batch data to split.</td></tr>`;
+        document.getElementById("footCount").textContent = memberCount;
+        document.getElementById("footTotalL").textContent = "0.0";
+        document.getElementById("footAvgFat").textContent = "0.00%";
+        document.getElementById("footAvgSnf").textCo
